@@ -11,6 +11,11 @@ if "chat_history" not in st.session_state:
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
+if st.sidebar.button("New chat"):
+    st.session_state.chat_history = [{"role": "system", "content": SYSTEM_PROMPT}]
+    st.session_state.messages = []
+    st.rerun()
+
 # Show the conversation so far
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
@@ -37,5 +42,7 @@ if user_text:
             st.session_state.messages.append({"role": "assistant", "type": "video", "content": result})
         else:
             sorry = "Sorry, I couldn't make this one work after 3 tries."
+            with st.expander("Show error"):
+                st.code(result)
             st.write(sorry)
             st.session_state.messages.append({"role": "assistant", "type": "text", "content": sorry})

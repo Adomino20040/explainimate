@@ -1,93 +1,107 @@
 
 from manim import *
+import numpy as np
 
 class ExplainScene(Scene):
     def construct(self):
-        # Title
-        title = Text("Bubble sort", font_size=36).to_edge(UP)
-        self.play(Create(title))
-        self.wait(1)
-
-        # Data
-        values = [5, 2, 6, 1, 4, 3]
-        n = len(values)
-        spacing = 0.9
-        bar_width = 0.5
-        bar_height_factor = 0.5   # each unit = 0.5 length
-
-        bars = []
-        labels = []
-        for i, v in enumerate(values):
-            bar = Rectangle(
-                width=bar_width,
-                height=v * bar_height_factor,
-                fill_color=BLUE,
-                fill_opacity=0.8,
-                stroke_color=WHITE,
-            ).align_to(ORIGIN, DOWN)  # bottom at y=0
-            bar.shift(RIGHT * (i - (n - 1) / 2) * spacing)
-            bars.append(bar)
-
-            lab = Text(str(v), font_size=24)
-            lab.next_to(bar, DOWN, buff=0.2)
-            labels.append(lab)
-
-        # Show bars and numbers
-        self.play(FadeIn(VGroup(*bars, *labels)), run_time=2)
+        # ---------- Step 1: Title ----------
+        title = Text("Circle → Sine Wave", font_size=36).to_edge(UP)
+        self.play(Write(title), run_time=2)
         self.wait(0.5)
 
-        # Helper for moving a label with its bar
-        def label_target_pos(bar):
-            return bar.get_center() + DOWN * 0.6
+        # ---------- Step 2: Draw unit circle ----------
+        circle_center = LEFT * 3
+        radius = 2
+        circle = Circle(radius=radius, color=BLUE).move_to(circle_center)
+        circ_label = Text("Unit Circle", font_size=30, color=BLUE).next_to(circle, UP)
+        self.play(Create(circle), Write(circ_label), run_time=2)
+        self.wait(0.5)
 
-        # Bubble sort animation
-        for pass_i in range(n - 1):
-            for j in range(n - 1 - pass_i):
-                # Highlight the two bars being compared
-                self.play(
-                    bars[j].animate.set_fill(YELLOW),
-                    bars[j + 1].animate.set_fill(YELLOW),
-                    run_time=0.4,
-                )
-                self.wait(0.2)
+        # ---------- Step 3: Setup sine wave axes ----------
+        wave_axes = Axes(
+            x_range=[0, 2 * np.pi, np.pi / 2],
+            y_range=[-1.2, 1.2, 0.5],
+            x_length=8,
+            y_length=4,
+            tips=False,
+            x_axis_config={"include_numbers": False},
+            y_axis_config={"include_numbers": False},
+        ).shift(RIGHT * 2)
 
-                # Swap if left bar is taller
-                if values[j] > values[j + 1]:
-                    # target positions
-                    pos_left = bars[j].get_center()
-                    pos_right = bars[j + 1].get_center()
+        # Custom x‑tick labels
+        x_ticks = VGroup(
+            Text("0", font_size=24).move_to(wave_axes.c2p(0, 0)),
+            Text("π/2", font_size=24).move_to(wave_axes.c2p(np.pi/2, 0)),
+            Text("π", font_size=24).move_to(wave_axes.c2p(np.pi, 0)),
+            Text("3π/2", font_size=24).move_to(wave_axes.c2p(3*np.pi/2, 0)),
+            Text("2π", font_size=24).move_to(wave_axes.c2p(2*np.pi, 0)),
+        )
+        # Custom y‑tick labels
+        y_ticks = VGroup(
+            Text("1", font_size=24).move_to(wave_axes.c2p(0, 1)),
+            Text("-1", font_size=24).move_to(wave_axes.c2p(0, -1)),
+        )
+        wave_label = Text("Sine Wave", font_size=30, color=GREEN).next_to(wave_axes, UP)
+        self.play(Create(wave_axes), Write(wave_label), run_time=2)
+        self.play(Write(x_ticks), Write(y_ticks), run_time=1.5)
+        self.wait(0.5)
 
-                    # animate swap of bars and their labels
-                    self.play(
-                        bars[j].animate.move_to(pos_right),
-                        bars[j + 1].animate.move_to(pos_left),
-                        labels[j].animate.move_to(label_target_pos(bars[j + 1])),
-                        labels[j + 1].animate.move_to(label_target_pos(bars[j])),
-                        run_time=0.6,
-                    )
+        # ---------- Step 4: Moving point on circle ----------
+        theta = ValueTracker(0)
 
-                    # swap objects in our python lists
-                    bars[j], bars[j + 1] = bars[j + 1], bars[j]
-                    labels[j], labels[j + 1] = labels[j + 1], labels[j]
-                    values[j], values[j + 1] = values[j + 1], values[j]
+        moving_dot = always_redraw(lambda: Dot(
+            circle_center + radius * np.array([np.cos(theta.get_value()),
+                                               np.sin(theta.get_value()), 0]),
+            color=YELLOW,
+            radius=0.08,
+        ))
 
-                # Return to normal colour (unless already fixed)
-                self.play(
-                    bars[j].animate.set_fill(BLUE),
-                    bars[j + 1].animate.set_fill(BLUE),
-                    run_time=0.2,
-                )
-                self.wait(0.1)
+        wave_dot = always_redraw(lambda: Dot(
+            wave_axes.c2p(theta.get_value(), np.sin(theta.get_value())),
+            color=RED,
+            radius=0.08,
+        ))
 
-            # The rightmost bar of this pass is now sorted
-            sorted_idx = n - 1 - pass_i
-            self.play(bars[sorted_idx].animate.set_fill(GREEN), run_time=0.4)
-            self.wait(0.3)
+        proj_line = always_redraw(lambda: Line(
+            moving_dot.get_center(),
+            wave_dot.get_center(),
+            color=WHITE,
+        ))
 
-        # All bars are sorted – final green colour
-        self.play(*[b.animate.set_fill(GREEN) for b in bars], run_time=0.8)
+        sine_trace = TracedPath(
+            lambda: wave_dot.get_center(),
+            stroke_color=GREEN,
+            stroke_width=4,
+            dissipating_time=0,
+        )
 
-        # End message
-        done = Text("Sorted!", font_size=36, color=GREEN).to_edge(DOWN)
-        self.play(FadeIn(done), run_time=1)
+        angle_label = always_redraw(lambda: Text(
+            f"θ = {theta.get_value():.2f}",
+            font_size=24,
+            color=YELLOW,
+        ).next_to(moving_dot, RIGHT))
+
+        self.play(FadeIn(moving_dot), FadeIn(wave_dot), run_time=1)
+        self.play(Create(proj_line), Write(angle_label), run_time=1)
+        self.add(sine_trace)
+
+        # ---------- Step 5: Animate the motion ----------
+        self.play(
+            theta.animate.set_value(2 * np.pi),
+            run_time=12,
+            rate_func=linear,
+        )
+        self.wait(1)
+
+        # ---------- Step 6: Highlight relationship ----------
+        relation = Text("y = sin(θ)", font_size=30, color=GREEN).to_edge(DOWN)
+        self.play(Write(relation), run_time=2)
+        self.wait(2)
+
+        # ---------- Summary ----------
+        summary = Text(
+            "A point’s vertical coordinate on the circle traces a sine wave.",
+            font_size=28,
+        ).to_edge(DOWN, buff=1)
+        self.play(Write(summary), run_time=3)
         self.wait(2)
