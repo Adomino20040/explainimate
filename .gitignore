@@ -1,0 +1,11 @@
+.env
+.streamlit/secrets.toml
+media/
+videos/
+scene.py
+scene_*.py
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vscode/
