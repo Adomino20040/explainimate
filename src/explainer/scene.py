@@ -3,118 +3,91 @@ from manim import *
 
 class ExplainScene(Scene):
     def construct(self):
-        # ---------- Settings ----------
-        cell_size = 0.6
-        font_sz = 24
-        input_rows, input_cols = 6, 6
-        filter_sz = 3
-        output_rows = input_rows - filter_sz + 1
-        output_cols = input_cols - filter_sz + 1
-        colors = {
-            "input": LIGHT_GRAY,
-            "filter": BLUE,
-            "highlight": GREEN,
-            "output": YELLOW,
-        }
-
-        # ---------- Title ----------
-        title = Text("How a 3×3 filter slides over a 6×6 image", font_size=30).to_edge(UP)
-        self.play(Write(title))
-        self.wait(0.5)
-
-        # ---------- Helper to make a grid ----------
-        def make_grid(rows, cols, start=0, prefix="", fill_color=LIGHT_GRAY):
-            squares = VGroup()
-            labels = VGroup()
-            origin = LEFT * (cols - 1) * cell_size / 2 + UP * (rows - 1) * cell_size / 2
-            for r in range(rows):
-                for c in range(cols):
-                    sq = Square(cell_size, stroke_color=WHITE, fill_color=fill_color, fill_opacity=0.7)
-                    sq.move_to(origin + RIGHT * c * cell_size + DOWN * r * cell_size)
-                    squares.add(sq)
-                    txt = Text(f"{prefix}{start + r * cols + c}", font_size=font_sz)
-                    txt.move_to(sq.get_center())
-                    labels.add(txt)
-            return squares, labels
-
-        # ---------- Input image ----------
-        input_squares, input_labels = make_grid(input_rows, input_cols, start=0)
-        input_group = VGroup(input_squares, input_labels).shift(LEFT * 3)
-        self.play(FadeIn(input_group, shift=UP), run_time=1)
-        self.wait(0.5)
-
-        # ---------- Filter (weights) ----------
-        filter_squares, filter_labels = make_grid(filter_sz, filter_sz, start=1, prefix="w")
-        filter_group = VGroup(filter_squares, filter_labels).next_to(input_group, RIGHT, buff=1)
-        filter_rect = Rectangle(
-            width=filter_sz * cell_size,
-            height=filter_sz * cell_size,
-            stroke_width=4,
-            stroke_color=colors["filter"],
-            fill_color=colors["filter"],
-            fill_opacity=0.2,
-        )
-        filter_rect.move_to(filter_group.get_center())
-        self.play(FadeIn(filter_group, shift=UP), Create(filter_rect), run_time=1)
-        self.wait(0.5)
-
-        # ---------- Output feature map ----------
-        out_squares, out_labels = make_grid(output_rows, output_cols, start=0, fill_color=colors["output"])
-        # make output labels invisible initially
-        for lab in out_labels:
-            lab.set_opacity(0)
-        output_group = VGroup(out_squares, out_labels).next_to(filter_group, RIGHT, buff=1)
-        self.play(FadeIn(out_squares, shift=UP), run_time=0.8)
-        self.wait(0.5)
-
-        # ---------- Highlight rectangle ----------
-        highlight = Rectangle(
-            width=filter_sz * cell_size,
-            height=filter_sz * cell_size,
-            stroke_width=4,
-            stroke_color=colors["highlight"],
-            fill_color=colors["highlight"],
-            fill_opacity=0.15,
-        )
-        # start at top‑left corner of the input image
-        start_center = input_squares[0].get_center() + RIGHT * (filter_sz - 1) * cell_size / 2 + DOWN * (filter_sz - 1) * cell_size / 2
-        highlight.move_to(start_center)
-        self.play(Create(highlight), run_time=0.8)
-        self.wait(0.3)
-
-        # ---------- Sliding animation ----------
-        # pre‑compute centre positions for each filter placement
-        positions = []
-        for r in range(output_rows):
-            for c in range(output_cols):
-                target = (
-                    input_squares[0].get_center()
-                    + RIGHT * (c + (filter_sz - 1) / 2) * cell_size
-                    + DOWN * (r + (filter_sz - 1) / 2) * cell_size
-                )
-                positions.append((r, c, target))
-
-        for r, c, target in positions:
-            # move highlight
-            self.play(highlight.animate.move_to(target), run_time=0.6)
-
-            # show a temporary "compute" text
-            compute = Text("compute", font_size=20, color=WHITE).move_to(highlight.get_center())
-            self.play(FadeIn(compute, scale=0.5), run_time=0.4)
-            self.wait(0.2)
-            self.play(FadeOut(compute), run_time=0.2)
-
-            # place a placeholder result in the output cell
-            out_idx = r * output_cols + c
-            out_label = out_labels[out_idx]
-            out_label.become(Text("·", font_size=font_sz, color=BLACK).move_to(out_squares[out_idx].get_center()))
-            self.play(FadeIn(out_label), run_time=0.3)
-
-            # optional: replace placeholder with a number (e.g., 42)
-            number = Text("42", font_size=font_sz, color=BLACK).move_to(out_squares[out_idx].get_center())
-            self.play(Transform(out_label, number), run_time=0.4)
-
-            self.wait(0.2)
-
-        # ---------- End ----------
+        # Title
+        title = Text("Bubble sort", font_size=36).to_edge(UP)
+        self.play(Create(title))
         self.wait(1)
+
+        # Data
+        values = [5, 2, 6, 1, 4, 3]
+        n = len(values)
+        spacing = 0.9
+        bar_width = 0.5
+        bar_height_factor = 0.5   # each unit = 0.5 length
+
+        bars = []
+        labels = []
+        for i, v in enumerate(values):
+            bar = Rectangle(
+                width=bar_width,
+                height=v * bar_height_factor,
+                fill_color=BLUE,
+                fill_opacity=0.8,
+                stroke_color=WHITE,
+            ).align_to(ORIGIN, DOWN)  # bottom at y=0
+            bar.shift(RIGHT * (i - (n - 1) / 2) * spacing)
+            bars.append(bar)
+
+            lab = Text(str(v), font_size=24)
+            lab.next_to(bar, DOWN, buff=0.2)
+            labels.append(lab)
+
+        # Show bars and numbers
+        self.play(FadeIn(VGroup(*bars, *labels)), run_time=2)
+        self.wait(0.5)
+
+        # Helper for moving a label with its bar
+        def label_target_pos(bar):
+            return bar.get_center() + DOWN * 0.6
+
+        # Bubble sort animation
+        for pass_i in range(n - 1):
+            for j in range(n - 1 - pass_i):
+                # Highlight the two bars being compared
+                self.play(
+                    bars[j].animate.set_fill(YELLOW),
+                    bars[j + 1].animate.set_fill(YELLOW),
+                    run_time=0.4,
+                )
+                self.wait(0.2)
+
+                # Swap if left bar is taller
+                if values[j] > values[j + 1]:
+                    # target positions
+                    pos_left = bars[j].get_center()
+                    pos_right = bars[j + 1].get_center()
+
+                    # animate swap of bars and their labels
+                    self.play(
+                        bars[j].animate.move_to(pos_right),
+                        bars[j + 1].animate.move_to(pos_left),
+                        labels[j].animate.move_to(label_target_pos(bars[j + 1])),
+                        labels[j + 1].animate.move_to(label_target_pos(bars[j])),
+                        run_time=0.6,
+                    )
+
+                    # swap objects in our python lists
+                    bars[j], bars[j + 1] = bars[j + 1], bars[j]
+                    labels[j], labels[j + 1] = labels[j + 1], labels[j]
+                    values[j], values[j + 1] = values[j + 1], values[j]
+
+                # Return to normal colour (unless already fixed)
+                self.play(
+                    bars[j].animate.set_fill(BLUE),
+                    bars[j + 1].animate.set_fill(BLUE),
+                    run_time=0.2,
+                )
+                self.wait(0.1)
+
+            # The rightmost bar of this pass is now sorted
+            sorted_idx = n - 1 - pass_i
+            self.play(bars[sorted_idx].animate.set_fill(GREEN), run_time=0.4)
+            self.wait(0.3)
+
+        # All bars are sorted – final green colour
+        self.play(*[b.animate.set_fill(GREEN) for b in bars], run_time=0.8)
+
+        # End message
+        done = Text("Sorted!", font_size=36, color=GREEN).to_edge(DOWN)
+        self.play(FadeIn(done), run_time=1)
+        self.wait(2)
