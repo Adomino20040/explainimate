@@ -20,6 +20,9 @@ ANIMATION RULES
 - For graphs, use Axes and axes.plot. For moving points or values, use ValueTracker with always_redraw.
 - Use 3D (ThreeDScene) only if the concept truly needs it. The class must still be called ExplainScene.
 - Axes has no get_tangent_line method. To draw a tangent line, use TangentLine(graph, alpha=..., length=...), where alpha is a position along the curve between 0 and 1, or get the slope with axes.slope_of_tangent(x, graph) and draw a Line.
+- Make the animation detailed and polished: at least 5 clear steps, a title, labels on every important element, and a short summary line at the end.
+- Follow every detail the user asks for. Never skip or simplify a requested step.
+- Do not use DecimalNumber, Integer, or include_numbers on axes, because they need LaTeX. Write all numbers and tick labels with Text instead.
 
 FIXING AND EDITING
 - If you are given an error message, return the full corrected code, following all the rules above.
