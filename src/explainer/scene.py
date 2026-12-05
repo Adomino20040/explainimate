@@ -2,106 +2,180 @@
 from manim import *
 import numpy as np
 
+
 class ExplainScene(Scene):
     def construct(self):
-        # ---------- Step 1: Title ----------
-        title = Text("Circle → Sine Wave", font_size=36).to_edge(UP)
-        self.play(Write(title), run_time=2)
-        self.wait(0.5)
+        # 1. Title
+        title = Text("From Circular Motion to Sine Wave", font_size=32, weight=BOLD)
+        title.to_edge(UP, buff=0.35)
+        self.play(Write(title), run_time=1)
 
-        # ---------- Step 2: Draw unit circle ----------
-        circle_center = LEFT * 3
-        radius = 2
-        circle = Circle(radius=radius, color=BLUE).move_to(circle_center)
-        circ_label = Text("Unit Circle", font_size=30, color=BLUE).next_to(circle, UP)
-        self.play(Create(circle), Write(circ_label), run_time=2)
-        self.wait(0.5)
+        # 2. Geometry parameters & Setup
+        circle_center = np.array([-4.3, -0.4, 0])
+        radius = 1.3
 
-        # ---------- Step 3: Setup sine wave axes ----------
-        wave_axes = Axes(
-            x_range=[0, 2 * np.pi, np.pi / 2],
-            y_range=[-1.2, 1.2, 0.5],
-            x_length=8,
-            y_length=4,
-            tips=False,
-            x_axis_config={"include_numbers": False},
-            y_axis_config={"include_numbers": False},
-        ).shift(RIGHT * 2)
-
-        # Custom x‑tick labels
-        x_ticks = VGroup(
-            Text("0", font_size=24).move_to(wave_axes.c2p(0, 0)),
-            Text("π/2", font_size=24).move_to(wave_axes.c2p(np.pi/2, 0)),
-            Text("π", font_size=24).move_to(wave_axes.c2p(np.pi, 0)),
-            Text("3π/2", font_size=24).move_to(wave_axes.c2p(3*np.pi/2, 0)),
-            Text("2π", font_size=24).move_to(wave_axes.c2p(2*np.pi, 0)),
+        # Unit circle
+        circle = Circle(radius=radius, color=BLUE, stroke_width=3).move_to(
+            circle_center
         )
-        # Custom y‑tick labels
-        y_ticks = VGroup(
-            Text("1", font_size=24).move_to(wave_axes.c2p(0, 1)),
-            Text("-1", font_size=24).move_to(wave_axes.c2p(0, -1)),
+        cross_h = Line(
+            circle_center + LEFT * 1.5,
+            circle_center + RIGHT * 1.5,
+            color=GREY,
+            stroke_width=1.5,
         )
-        wave_label = Text("Sine Wave", font_size=30, color=GREEN).next_to(wave_axes, UP)
-        self.play(Create(wave_axes), Write(wave_label), run_time=2)
-        self.play(Write(x_ticks), Write(y_ticks), run_time=1.5)
-        self.wait(0.5)
-
-        # ---------- Step 4: Moving point on circle ----------
-        theta = ValueTracker(0)
-
-        moving_dot = always_redraw(lambda: Dot(
-            circle_center + radius * np.array([np.cos(theta.get_value()),
-                                               np.sin(theta.get_value()), 0]),
-            color=YELLOW,
-            radius=0.08,
-        ))
-
-        wave_dot = always_redraw(lambda: Dot(
-            wave_axes.c2p(theta.get_value(), np.sin(theta.get_value())),
-            color=RED,
-            radius=0.08,
-        ))
-
-        proj_line = always_redraw(lambda: Line(
-            moving_dot.get_center(),
-            wave_dot.get_center(),
-            color=WHITE,
-        ))
-
-        sine_trace = TracedPath(
-            lambda: wave_dot.get_center(),
-            stroke_color=GREEN,
-            stroke_width=4,
-            dissipating_time=0,
+        cross_v = Line(
+            circle_center + DOWN * 1.5,
+            circle_center + UP * 1.5,
+            color=GREY,
+            stroke_width=1.5,
+        )
+        circle_label = Text("Unit Circle", font_size=20, color=BLUE).next_to(
+            circle, UP, buff=0.25
         )
 
-        angle_label = always_redraw(lambda: Text(
-            f"θ = {theta.get_value():.2f}",
-            font_size=24,
-            color=YELLOW,
-        ).next_to(moving_dot, RIGHT))
+        # Sine wave axes
+        axes = Axes(
+            x_range=[0, 4 * np.pi + 0.2, np.pi],
+            y_range=[-1, 1, 1],
+            x_length=6.4,
+            y_length=2.6,
+            axis_config={"color": GREY, "stroke_width": 2},
+        ).move_to(np.array([2.3, -0.4, 0]))
 
-        self.play(FadeIn(moving_dot), FadeIn(wave_dot), run_time=1)
-        self.play(Create(proj_line), Write(angle_label), run_time=1)
-        self.add(sine_trace)
+        # X-axis custom tick labels
+        x_ticks_data = [
+            (0, "0"),
+            (np.pi, "π"),
+            (2 * np.pi, "2π"),
+            (3 * np.pi, "3π"),
+            (4 * np.pi, "4π"),
+        ]
+        x_labels = VGroup()
+        for val, txt in x_ticks_data:
+            lbl = Text(txt, font_size=18, color=GREY_A)
+            lbl.next_to(axes.c2p(val, 0), DOWN, buff=0.2)
+            x_labels.add(lbl)
 
-        # ---------- Step 5: Animate the motion ----------
+        axis_label_x = Text("Angle θ", font_size=18, color=WHITE).next_to(
+            axes.x_axis.get_end(), RIGHT, buff=0.15
+        )
+        axis_label_y = Text("sin(θ)", font_size=18, color=YELLOW).next_to(
+            axes.y_axis.get_top(), UP, buff=0.15
+        )
+
+        self.play(
+            Create(circle),
+            Create(cross_h),
+            Create(cross_v),
+            FadeIn(circle_label),
+            Create(axes),
+            FadeIn(x_labels),
+            FadeIn(axis_label_x),
+            FadeIn(axis_label_y),
+            run_time=2,
+        )
+
+        # 3. Dynamic Tracking Elements
+        theta = ValueTracker(0.0)
+
+        def get_circle_point():
+            t = theta.get_value()
+            return circle_center + np.array(
+                [radius * np.cos(t), radius * np.sin(t), 0]
+            )
+
+        def get_graph_point():
+            t = theta.get_value()
+            return axes.c2p(t, np.sin(t))
+
+        def get_height_line():
+            cp = get_circle_point()
+            base = np.array([cp[0], circle_center[1], 0])
+            if np.linalg.norm(cp - base) < 1e-4:
+                return VMobject()
+            return Line(base, cp, color=YELLOW, stroke_width=3.5)
+
+        def get_sine_curve():
+            t = theta.get_value()
+            if t < 0.04:
+                return VMobject()
+            return axes.plot(
+                lambda x: np.sin(x),
+                x_range=[0, t],
+                color=YELLOW,
+                stroke_width=3.5,
+            )
+
+        radius_arm = always_redraw(
+            lambda: Line(
+                circle_center, get_circle_point(), color=WHITE, stroke_width=2.5
+            )
+        )
+        circle_dot = always_redraw(
+            lambda: Dot(get_circle_point(), color=RED, radius=0.08)
+        )
+        graph_dot = always_redraw(
+            lambda: Dot(get_graph_point(), color=RED, radius=0.08)
+        )
+        height_line = always_redraw(get_height_line)
+        sine_curve = always_redraw(get_sine_curve)
+        connector = always_redraw(
+            lambda: DashedLine(
+                get_circle_point(),
+                get_graph_point(),
+                color=RED_B,
+                stroke_width=2,
+                dash_length=0.1,
+            )
+        )
+
+        height_text = Text("Height = sin(θ)", font_size=18, color=YELLOW).next_to(
+            circle_label, DOWN, buff=0.12
+        )
+
+        self.play(
+            Create(radius_arm),
+            Create(circle_dot),
+            Create(height_line),
+            Create(graph_dot),
+            Create(connector),
+            FadeIn(height_text),
+            run_time=1.5,
+        )
+        self.add(sine_curve)
+
+        # 4. First Cycle Animation (0 to 2*PI)
         self.play(
             theta.animate.set_value(2 * np.pi),
-            run_time=12,
+            run_time=7,
             rate_func=linear,
         )
+
+        # Highlight 1 full period
+        cycle_brace = BraceBetweenPoints(
+            axes.c2p(0, -1.1), axes.c2p(2 * np.pi, -1.1), DOWN
+        )
+        cycle_text = Text(
+            "1 Period (2π radians)", font_size=16, color=BLUE_B
+        ).next_to(cycle_brace, DOWN, buff=0.1)
+        self.play(FadeIn(cycle_brace), FadeIn(cycle_text), run_time=1)
         self.wait(1)
 
-        # ---------- Step 6: Highlight relationship ----------
-        relation = Text("y = sin(θ)", font_size=30, color=GREEN).to_edge(DOWN)
-        self.play(Write(relation), run_time=2)
-        self.wait(2)
+        # 5. Second Cycle Animation (2*PI to 4*PI)
+        self.play(
+            theta.animate.set_value(4 * np.pi),
+            run_time=7,
+            rate_func=linear,
+        )
+        self.wait(0.5)
 
-        # ---------- Summary ----------
+        # 6. Summary Conclusion
         summary = Text(
-            "A point’s vertical coordinate on the circle traces a sine wave.",
-            font_size=28,
-        ).to_edge(DOWN, buff=1)
-        self.play(Write(summary), run_time=3)
-        self.wait(2)
+            "The sine wave maps the vertical height of circular motion across time.",
+            font_size=20,
+            color=GREEN,
+        )
+        summary.to_edge(DOWN, buff=0.3)
+        self.play(FadeIn(summary), run_time=1.5)
+        self.wait(3)

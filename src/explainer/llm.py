@@ -1,10 +1,14 @@
-from groq import Groq
+from openai import OpenAI
 import os
 from dotenv import load_dotenv
 load_dotenv()
 
-client = Groq(api_key= os.getenv("LLM_API_KEY"))
-DEFAULT_MODEL = "openai/gpt-oss-120b"
+client = OpenAI(
+    api_key=os.getenv("LLM_API_KEY"),
+    base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+)
+
+DEFAULT_MODEL = "gemini-3.8-flash"
 
 def prompt(messages_history, llm_model=DEFAULT_MODEL):
     chat_completion = client.chat.completions.create(
