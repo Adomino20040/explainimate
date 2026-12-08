@@ -8,7 +8,7 @@ client = OpenAI(
     base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
 )
 
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-3.5-flash"
 
 def prompt(messages_history, llm_model=DEFAULT_MODEL):
     chat_completion = client.chat.completions.create(

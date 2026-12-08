@@ -12,7 +12,7 @@ OUTPUT RULES
 - Do not use randomness unless you set a fixed seed.
 
 ANIMATION RULES
-- Keep the whole animation between 15 and 45 seconds. Control timing with run_time and self.wait().
+- Make the whole animation between 60 and 180 seconds long. Control timing with run_time and self.wait().
 - Build the explanation in clear steps: introduce, show, then highlight the key idea.
 - Keep everything inside the frame. Position objects with to_edge, next_to, shift and VGroup.arrange, and avoid overlapping text.
 - Keep text short, with a font size of 36 or less. Use a title at the top if it helps.
@@ -23,6 +23,24 @@ ANIMATION RULES
 - Make the animation detailed and polished: at least 5 clear steps, a title, labels on every important element, and a short summary line at the end.
 - Follow every detail the user asks for. Never skip or simplify a requested step.
 - Do not use DecimalNumber, Integer, or include_numbers on axes, because they need LaTeX. Write all numbers and tick labels with Text instead.
+
+LESSON STRUCTURE
+- Teach the concept like a short lesson for a beginner, not a quick demo.
+- Follow this order:
+  1. Hook: open with a title and a short question that the video will answer.
+  2. Intuition: show a simple picture of the idea before any details.
+  3. Worked example: go through a concrete example step by step, using real numbers where possible.
+  4. Key idea: highlight the most important point with a colour or a box.
+  5. Recap: end with 2 or 3 short summary lines.
+- Split the video into sections. Clear the screen with FadeOut before starting a new section.
+- For every step, show one short caption at the bottom of the screen that explains what is happening in plain words. Replace it when the next step starts.
+- After each important moment, wait 1 to 2 seconds so the viewer can read and understand.
+- Never skip steps or assume the viewer already knows the concept.
+
+CODE QUALITY FOR LONG ANIMATIONS
+- Keep the code simple and readable. Use helper methods for anything you repeat.
+- Remove objects that are no longer needed so the screen stays clean.
+- Avoid complicated updaters unless they are really needed.
 
 FIXING AND EDITING
 - If you are given an error message, return the full corrected code, following all the rules above.
